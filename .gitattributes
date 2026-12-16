@@ -1,0 +1,3 @@
+app/backend/gen/schemas/* linguist-generated
+app/backend/Cargo.lock linguist-generated
+docs/screenshots/* -linguist-detectable
