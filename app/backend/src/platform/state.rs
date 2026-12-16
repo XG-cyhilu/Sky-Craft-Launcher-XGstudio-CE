@@ -16,6 +16,7 @@ pub struct AppState {
     pub logs: RwLock<Vec<LogLine>>,
     pub current_log_file: RwLock<Option<String>>,
     pub dynamic_window: AtomicBool,
+    pub window_animating: AtomicBool,
     pub notification_count: AtomicU32,
     pub quitting: AtomicBool,
 }
@@ -24,6 +25,7 @@ impl AppState {
     pub fn new(data: StoreData) -> Arc<Self> {
         Arc::new(Self {
             dynamic_window: AtomicBool::new(data.config.dynamic_window),
+            window_animating: AtomicBool::new(false),
             data: RwLock::new(data),
             running: RwLock::new(None),
             install_cancel: Mutex::new(None),

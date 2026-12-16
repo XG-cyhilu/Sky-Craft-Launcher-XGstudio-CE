@@ -157,6 +157,10 @@ pub async fn fit_height(app: &AppHandle, state: &Arc<AppState>, height: f64) {
     let scale = win.scale_factor().unwrap_or(1.0);
     let w = size.width as f64 / scale;
     let h = size.height as f64 / scale;
+    // 目标高度与当前几乎一致时跳过，防止前端重排与动画互相触发形成回环。
+    if (h - height).abs() < 2.0 {
+        return;
+    }
     animate_size(app, &win, w, h, w, height).await;
 }
 
@@ -172,17 +176,32 @@ pub async fn resize_window(app: &AppHandle, state: &Arc<AppState>, width: f64, h
 }
 
 async fn animate_size(app: &AppHandle, win: &WebviewWindow, from_w: f64, from_h: f64, to_w: f64, to_h: f64) {
+    let state = win.app_handle().state::<crate::platform::state::AppState>();
+    // 若有动画进行中：不排队逐帧动画，直接把窗口设到目标尺寸并立即解除动画态，
+    // 保证任何请求都不丢、事件标志不会卡在 true。
+    if state.window_animating.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        let _ = win.set_size(LogicalSize::new(to_w, to_h));
+        state
+            .window_animating
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        let _ = app.emit("window:animating", false);
+        return;
+    }
     let _ = app.emit("window:animating", true);
-    let steps = 14;
+    let steps = 10;
     for i in 1..=steps {
         let t = i as f64 / steps as f64;
         let ease = 1.0 - (1.0 - t).powi(3);
         let w = from_w + (to_w - from_w) * ease;
         let h = from_h + (to_h - from_h) * ease;
         let _ = win.set_size(LogicalSize::new(w, h));
-        tokio::time::sleep(Duration::from_millis(12)).await;
+        tokio::time::sleep(Duration::from_millis(16)).await;
     }
     let _ = win.set_size(LogicalSize::new(to_w, to_h));
+    win.app_handle()
+        .state::<crate::platform::state::AppState>()
+        .window_animating
+        .store(false, std::sync::atomic::Ordering::SeqCst);
     let _ = app.emit("window:animating", false);
 }
 
