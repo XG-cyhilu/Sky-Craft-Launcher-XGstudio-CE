@@ -161,7 +161,7 @@ pub async fn fit_height(app: &AppHandle, state: &Arc<AppState>, height: f64) {
     if (h - height).abs() < 2.0 {
         return;
     }
-    animate_size(app, &win, w, h, w, height).await;
+    animate_size(app, &win, state, w, h, w, height).await;
 }
 
 /// 切换首页/管理页的窗口尺寸。
@@ -172,18 +172,16 @@ pub async fn resize_window(app: &AppHandle, state: &Arc<AppState>, width: f64, h
     let Some(win) = main_window(app) else { return };
     let Ok(size) = win.inner_size() else { return };
     let scale = win.scale_factor().unwrap_or(1.0);
-    animate_size(app, &win, size.width as f64 / scale, size.height as f64 / scale, width, height).await;
+    animate_size(app, &win, state, size.width as f64 / scale, size.height as f64 / scale, width, height).await;
 }
 
-async fn animate_size(app: &AppHandle, win: &WebviewWindow, from_w: f64, from_h: f64, to_w: f64, to_h: f64) {
-    let state = win.app_handle().state::<crate::platform::state::AppState>();
+async fn animate_size(app: &AppHandle, win: &WebviewWindow, state: &Arc<AppState>, from_w: f64, from_h: f64, to_w: f64, to_h: f64) {
+    let flag = &state.window_animating;
     // 若有动画进行中：不排队逐帧动画，直接把窗口设到目标尺寸并立即解除动画态，
     // 保证任何请求都不丢、事件标志不会卡在 true。
-    if state.window_animating.swap(true, std::sync::atomic::Ordering::SeqCst) {
+    if flag.swap(true, std::sync::atomic::Ordering::SeqCst) {
         let _ = win.set_size(LogicalSize::new(to_w, to_h));
-        state
-            .window_animating
-            .store(false, std::sync::atomic::Ordering::SeqCst);
+        flag.store(false, std::sync::atomic::Ordering::SeqCst);
         let _ = app.emit("window:animating", false);
         return;
     }
@@ -198,10 +196,7 @@ async fn animate_size(app: &AppHandle, win: &WebviewWindow, from_w: f64, from_h:
         tokio::time::sleep(Duration::from_millis(16)).await;
     }
     let _ = win.set_size(LogicalSize::new(to_w, to_h));
-    win.app_handle()
-        .state::<crate::platform::state::AppState>()
-        .window_animating
-        .store(false, std::sync::atomic::Ordering::SeqCst);
+    flag.store(false, std::sync::atomic::Ordering::SeqCst);
     let _ = app.emit("window:animating", false);
 }
 
