@@ -1,6 +1,6 @@
 # SCLCE · Sky Craft Launcher Community Edition
 
-**SCL** is a minimalist launcher built with **Electron + React + Node.js + Vite**.
+**SCLCE** is a minimalist launcher built with **Tauri 2 + Rust + React + Vite**, Windows only.
 
 ## Design Philosophy
 
@@ -14,10 +14,11 @@
 4. Mouse-follow effect for a more organic window feel (can be disabled)
 5. One-click switch between official and mirror sources
 6. One-click mod downloads with automatic dependency resolution
+7. Microsoft account sign-in (device code flow + built-in web flow)
 
 ## Acknowledgements
 
-- [Electron](https://www.electronjs.org/), [React](https://react.dev/), [Vite](https://vite.dev/)
+- [Tauri](https://tauri.app/), [React](https://react.dev/), [Vite](https://vite.dev/)
 - [Fabric](https://fabricmc.net/), [Forge](https://files.minecraftforge.net/), [NeoForge](https://neoforged.net/), [Quilt](https://quiltmc.org/)
 - [Modrinth](https://modrinth.com/) for its API and content
 - [BMCLAPI](https://bmclapi2.bangbang93.com/) mirror
@@ -26,40 +27,29 @@
 
 ## Development
 
-### Clone
-
-Official repository:
-
-```bash
-git clone https://github.com/SodiumMC/Sky-Craft-Launcher.git
-cd Sky-Craft-Launcher
-npm install
-npm start
-```
-
-This repository:
+Requirements: **Rust (MSVC) + Node.js + WebView2**, Windows 10/11 only.
 
 ```bash
 git clone https://github.com/XG-cyhilu/Sky-Craft-Launcher-XGstudio-CE.git
 cd Sky-Craft-Launcher-XGstudio-CE
-pnpm install
-pnpm start
+npm install        # frontend dependencies
+npm run dev        # frontend HMR (Vite, port 5188)
 ```
 
-### Scripts
+Backend (Tauri / Rust, under `app/backend`):
 
-```json
-"scripts": {
-  "build:main": "esbuild src/main/index.ts --bundle --platform=node --target=node20 --format=cjs --external:electron --outfile=dist/main/index.cjs",
-  "build:preload": "esbuild src/preload/index.ts --bundle --platform=node --target=node20 --format=cjs --external:electron --outfile=dist/preload/index.cjs",
-  "build:renderer": "vite build",
-  "build": "npm run build:main && npm run build:preload && npm run build:renderer",
-  "start": "node scripts/start.cjs",
-  "typecheck": "tsc --noEmit",
-  "test:ui": "node scripts/ui-test.mjs",
-  "test:launch": "node scripts/launch-test.mjs",
-  "package": "node scripts/package.mjs"
-}
+```bash
+cd app/backend
+cargo tauri dev    # development
+cargo tauri build  # build NSIS installer
+```
+
+### Project Layout
+
+```
+app/
+├── backend/    # Tauri 2 + Rust (services / platform / commands layers)
+└── frontend/   # React + TypeScript (main / renderer / services)
 ```
 
 ## Gallery
