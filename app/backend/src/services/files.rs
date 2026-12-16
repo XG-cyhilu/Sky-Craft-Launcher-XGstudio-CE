@@ -117,6 +117,9 @@ pub async fn open_dir(path: &str) -> Result<(), String> {
     opener(path)
 }
 
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
 pub fn opener(path: &str) -> Result<(), String> {
     std::process::Command::new("explorer")
         .arg(path)
@@ -128,6 +131,7 @@ pub fn opener(path: &str) -> Result<(), String> {
 pub fn open_url(url: &str) -> Result<(), String> {
     std::process::Command::new("rundll32")
         .args(["url.dll,FileProtocolHandler", url])
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
         .spawn()
         .map(|_| ())
         .map_err(|e| format!("打开链接失败：{e}"))

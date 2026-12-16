@@ -30,9 +30,13 @@ fn major_of(version: &str) -> u32 {
     v.split('.').next().and_then(|s| s.parse().ok()).unwrap_or(0)
 }
 
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
 async fn probe(java: &Path) -> Option<JavaInfo> {
     let output = tokio::process::Command::new(java)
         .args(["-XshowSettings:properties", "-version"])
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
         .output()
         .await
         .ok()?;
