@@ -112,13 +112,18 @@ export default function App(): React.ReactElement {
   }, [notify, refresh])
 
   useEffect(() => {
+    const lastSent = { v: -1 }
     const fit = () => {
       const el = document.querySelector('.viewport > .page') as HTMLElement | null
       if (!el || el.offsetParent === null) return
       const host = el.closest('.view')
       if (host && !host.classList.contains('on')) return
       const fixed: Record<string, number> = { download: 640, mods: 580, saves: 560, packs: 580, servers: 600, logs: 600 }
-      void api.fitWindow(fixed[page] ?? el.scrollHeight + 174)
+      const target = fixed[page] ?? Math.min(Math.max(el.scrollHeight + 174, 480), 760)
+      // 死band：目标与上次发送值几乎一致时不再触发，阻断 ResizeObserver 回环
+      if (Math.abs(target - lastSent.v) < 8) return
+      lastSent.v = target
+      void api.fitWindow(target)
     }
     const timer = window.setTimeout(fit, 90)
     const el = document.querySelector('.viewport > .page')
