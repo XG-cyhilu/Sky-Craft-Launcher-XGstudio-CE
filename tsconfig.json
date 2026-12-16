@@ -14,5 +14,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["app/frontend", "vite.config.ts"]
 }

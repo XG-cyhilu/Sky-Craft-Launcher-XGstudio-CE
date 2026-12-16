@@ -16,3 +16,5 @@ SCL-source.zip
 # 本地工具产物
 tools/*.app/
 tools/dmg-bg-app/
+
+app/backend/target/
